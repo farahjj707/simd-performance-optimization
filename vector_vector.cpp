@@ -1,8 +1,8 @@
-
-
 #include <immintrin.h>  // portable to all x86 compilers
 #include <stdio.h>
 #include <time.h>
+#include <cstdlib>
+#include <cmath>
 
 #define DATA float
 
@@ -27,7 +27,7 @@ void initialize_array(DATA a[], int size)
 	}
 }
 
-int vec(DATA *s1, DATA *s2,int size) 
+DATA vec(DATA *s1, DATA *s2,int size) 
 {
     int i;
     DATA prod = 0;
@@ -38,31 +38,19 @@ int vec(DATA *s1, DATA *s2,int size)
     return prod;
 }
 
-int vec_sse(DATA *m1, DATA *m2,int size) 
+DATA vec_sse(DATA *m1, DATA *m2,int size) 
 {
 
-    DATA prod = 0;
-    int i;
-
-    __m128 X, Y, Z;
-
-    Z[0] = Z[1] = Z[2] = Z[3] = 0;
-
-    for(i=0; i<size; i+=4) 
-    {
-        X = _mm_load_ps(&m1[i]);
-        Y = _mm_load_ps(&m2[i]);
-        X = _mm_mul_ps(X, Y);
-        Z = _mm_add_ps(X, Z);
+    __m128 sum = _mm_setzero_ps();
+    int i = 0;
+    for (; i + 4 <= size; i += 4) {
+        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(&m1[i]), _mm_loadu_ps(&m2[i])));
     }
-
-    for(i=0; i<4; i++) 
-    {
-        prod += Z[i];
-    }
-
+    alignas(16) DATA lanes[4];
+    _mm_store_ps(lanes, sum);
+    DATA prod = lanes[0] + lanes[1] + lanes[2] + lanes[3];
+    for (; i < size; ++i) prod += m1[i] * m2[i];
     return prod;
-
 }
 
 
@@ -103,10 +91,12 @@ int main()
         printf("SIMD Time: %.12f sec\n", simdTime);
         printf("Speedup: %.4fx\n", scalarTime / simdTime);
 
-        if (r1 == r2)
+        if (std::fabs(r1 - r2) <= 1e-5f * std::fmax(1.0f, std::fabs(r1)))
             printf("Correctness: PASSED\n");
-        else
+        else {
             printf("Correctness: FAILED\n");
+            return 1;
+        }
     }
 
     return 0;

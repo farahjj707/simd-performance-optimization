@@ -67,4 +67,18 @@ Compile using GCC on an SSE3-compatible x86 system:
 
 Developed as part of the Computer Architecture II course, adapting the supplied SIMD framework to investigate explicit vectorization and numerical computing performance.
 
-Reported results apply to the tested hardware, compiler configuration, and input data. The original dot-product implementation uses integer return values and is intended for the tested binary-valued inputs.
+Reported results apply to the tested hardware, compiler configuration, and input data. The original course experiment used binary-valued inputs. Dot-product functions now preserve fractional values and handle trailing elements safely.
+
+## Benchmark visualization
+
+![Recorded SIMD speedup](docs/performance.svg)
+
+## Automated tests
+
+On an SSE3-compatible x86 system with GCC and Python:
+```sh
+g++ -O0 -msse3 -std=c++17 tests/test_dot.cpp -o test_dot
+./test_dot
+python3 -m unittest discover -s tests -v
+```
+The tests check fractional values, non-multiple-of-four vector lengths and all nine original benchmark combinations. The matrix benchmarks retain their original square, multiple-of-four sizes. Historical performance measurements above are from the original course experiment, not from this revised code.
