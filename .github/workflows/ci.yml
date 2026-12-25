@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test fractional dot product and tail handling
+        run: |
+          mkdir -p build
+          g++ -O0 -msse3 -std=c++17 -Wall -Wextra tests/test_dot.cpp -o build/test_dot
+          build/test_dot
+      - name: Verify all vector and matrix benchmarks
+        run: python -m unittest discover -s tests -v
+      - name: Build original framework
+        run: g++ -O0 -msse3 -std=c++17 simd.cpp -o build/simd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simd-framework-linux
+          path: build/simd
